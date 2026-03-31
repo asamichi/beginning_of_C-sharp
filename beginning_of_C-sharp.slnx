@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="bind/bind.csproj" Id="5f21c810-4bc9-4852-8919-4ac9cf14a374" />
+  <Project Path="cli/cli.csproj" Id="be35479a-7e12-4ed4-a00c-caf15811df79" />
+  <Project Path="hello/hello.csproj" />
+  <Project Path="panel/panel.csproj" Id="32789119-9ae8-4f1c-b1c2-d6356d184c20" />
+</Solution>
