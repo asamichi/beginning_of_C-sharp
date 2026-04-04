@@ -1,6 +1,13 @@
 ﻿
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Configuration;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
+using cli;
+using Serilog;
+using System.IO;
+
 
 Console.WriteLine("Hello, World!");
 
@@ -233,6 +240,90 @@ Console.WriteLine("終了します");
 //writer1.WriteLine("追記のテスト");
 
 
+
+line();
+
+// LoggerFactoryを作成（コンソール出力を設定）
+using var loggerFactory = LoggerFactory.Create(builder =>
+{
+    builder.AddConsole();  // コンソールへの出力を追加
+    builder.SetMinimumLevel(LogLevel.Debug);  // Debugレベル以上を出力
+});
+
+// ロガーを取得
+var logger = loggerFactory.CreateLogger<Program>();
+
+// ※ <Program> は「どのクラスから出力されたログか」を示すカテゴリ名になります。
+//   LoggerFactory.CreateLogger<T>() とすると、
+//   ログには T のクラス名が自動的に含まれます。
+
+//// 各レベルでログを出力
+//logger.LogTrace("これはTraceです（表示されない）");
+//logger.LogDebug("これはDebugです");
+//logger.LogInformation("これはInformationです");
+//logger.LogWarning("これはWarningです");
+//logger.LogError("これはErrorです");
+
+
+//int userId = 12345;
+//string itemName = "Test";
+
+////$@ は使わないこと！テキスト形式だとわからないが、json 形式の時に userId,itemName がそれぞれどのような値だったかが合わせて記録されるため、分析時に有用。
+//logger.LogInformation("ユーザー {userId} が、アイテム：{itemName} を購入しました。", userId, itemName);
+
+
+// 実際には DI コンテナと併用することが通常
+var services = new ServiceCollection();
+
+//services.AddLogging(builder =>
+//{
+//    builder.AddConsole();
+//    builder.SetMinimumLevel(LogLevel.Debug);
+//});
+
+
+//// Serilogの設定（この設定がDIで注入される全てのILogger<T>に引き継がれる）
+//Log.Logger = new LoggerConfiguration()
+//    .MinimumLevel.Information()  // Informationレベル以上を出力
+//    .Enrich.WithMachineName()  // ログにマシン名を追加
+//    .WriteTo.Console(outputTemplate:
+//        "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
+//    .WriteTo.File("logs/app-.log",
+//        rollingInterval: RollingInterval.Day,  // 日付ごとにファイルを分割
+//        outputTemplate:
+//        "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] [Machine: {MachineName}] {Message:lj}{NewLine}{Exception}")
+//    .CreateLogger();
+
+
+//設定ファイル読み込み
+IConfiguration config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory) // アプリのディレクトリを基準パスに設定
+    .AddJsonFile("appsettings.json")  // 設定ソース(1): JSONファイル
+    .Build();
+
+//  読み込んだ設定ファイルを元に設定
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(config)
+    .CreateLogger();
+
+
+//// ILogger<T>でSerilogが使えるようにDIに登録（Log.Loggerの設定を使用）
+services.AddLogging(builder =>
+{
+    //Dispose:trueでサービスプロバイダDispose時にSerilogもDispose
+    builder.AddSerilog(dispose: true);
+});
+
+
+
+
+services.AddTransient<ItemShop>();
+
+using var provider = services.BuildServiceProvider();
+
+var Shop = provider.GetRequiredService<ItemShop>();
+
+Shop.BuyItem("777", "テストアイテム");
 
 
 
